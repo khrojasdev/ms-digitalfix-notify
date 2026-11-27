@@ -10,8 +10,9 @@ import java.time.LocalDateTime;
  * ignoreUnknown evita acoplarse al formato exacto del productor si este agrega
  * campos nuevos mas adelante.
  *
- * tipoEvento: CREADA, ASIGNADA, EN_DESPLAZAMIENTO, EN_EJECUCION, CERRADA, CANCELADA
- * (INICIADA es el nombre anterior de EN_EJECUCION).
+ * tipoEvento: CREADA, ASIGNADA, EN_DESPLAZAMIENTO, EN_EJECUCION, CERRADA, CANCELADA,
+ * POR_REASIGNAR (el tecnico libero la orden). INICIADA es el nombre anterior de
+ * EN_EJECUCION.
  *
  * Los campos desde estadoAnterior en adelante los agrega workorders desde que
  * existe la asignacion de tecnico; en eventos antiguos llegan en null.
@@ -43,8 +44,18 @@ public record OrdenEventoDto(
                 null, null, null, null, null, null, null, null, null, null);
     }
 
-    /** Es una reasignacion: la orden ya estaba ASIGNADA y cambio de tecnico. */
+    /**
+     * Es una reasignacion: la orden ya tenia (o tuvo) tecnico y paso a otro.
+     * Puede venir de ASIGNADA, de EN_DESPLAZAMIENTO (el tecnico iba en camino)
+     * o de POR_REASIGNAR (el tecnico anterior la libero).
+     */
     public boolean esReasignacion() {
-        return "ASIGNADA".equalsIgnoreCase(tipoEvento) && "ASIGNADA".equalsIgnoreCase(estadoAnterior);
+        return "ASIGNADA".equalsIgnoreCase(tipoEvento) && estadoAnterior != null
+                && !"CREADA".equalsIgnoreCase(estadoAnterior);
+    }
+
+    /** El propio cliente hizo el cambio (por ejemplo, cancelo su orden). */
+    public boolean loHizoElCliente() {
+        return autorId != null && autorId.equals(creadorId);
     }
 }
