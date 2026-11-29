@@ -49,7 +49,9 @@ public class AvisoService {
         }
 
         String mensaje = redactarMensaje(evento);
-        if (tieneTexto(evento.nota())) {
+        // El motivo de una liberacion es interno (puede ser de salud del
+        // tecnico): al cliente solo se le dice que se le asignara otro.
+        if (tieneTexto(evento.nota()) && !"POR_REASIGNAR".equals(evento.tipoEvento())) {
             // El cliente tambien se entera de lo que anoto el tecnico o el supervisor.
             mensaje = mensaje + " Comentario: " + evento.nota().trim();
         }
@@ -90,7 +92,11 @@ public class AvisoService {
                     : "El tecnico " + tecnico + " va en camino para " + orden + ".";
             case "EN_EJECUCION", "INICIADA" -> "Comenzo la atencion de " + orden + ".";
             case "CERRADA" -> capitalizar(orden) + " fue cerrada.";
-            case "CANCELADA" -> capitalizar(orden) + " fue cancelada.";
+            case "CANCELADA" -> evento.loHizoElCliente()
+                    ? "Cancelaste " + orden + "."
+                    : capitalizar(orden) + " fue cancelada.";
+            case "POR_REASIGNAR" -> (tecnico == null ? "El tecnico" : "El tecnico " + tecnico)
+                    + " no podra atender " + orden + ". Te asignaremos otro tecnico a la brevedad.";
             default -> capitalizar(orden) + " cambio de estado (" + tipo + ").";
         };
     }

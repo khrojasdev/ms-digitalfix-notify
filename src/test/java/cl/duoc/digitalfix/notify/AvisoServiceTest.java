@@ -87,4 +87,35 @@ class AvisoServiceTest {
         assertThat(service.recientes().get(1).mensaje()).isEqualTo("La orden #500 fue asignada a un tecnico.");
         assertThat(service.recientes().get(0).mensaje()).isEqualTo("Comenzo la atencion de la orden #500.");
     }
+
+    @Test
+    void avisaAlClienteQueElTecnicoNoPodraIrSinContarleElMotivo() {
+        AvisoService service = new AvisoService();
+        OrdenEventoDto liberada = new OrdenEventoDto("l1", "POR_REASIGNAR", 400L, "oid-tec", 7L,
+                LocalDateTime.of(2026, 10, 26, 9, 0), "corr-3", "EN_DESPLAZAMIENTO", "POR_REASIGNAR", 3L,
+                "oid-cliente", "No enciende", 5L, "Pedro Soto", "pedro@digitalfix.cl", null, "Problema de salud");
+
+        service.generarAviso(liberada);
+        service.generarAviso(conTecnico("l2", "ASIGNADA", "POR_REASIGNAR"));
+        service.generarAviso(conTecnico("l3", "ASIGNADA", "EN_DESPLAZAMIENTO"));
+
+        List<AvisoDto> avisos = service.recientes();
+        assertThat(avisos.get(2).mensaje()).isEqualTo(
+                "El tecnico Pedro Soto no podra atender la orden #400. Te asignaremos otro tecnico a la brevedad.");
+        assertThat(avisos.get(2).mensaje()).doesNotContain("salud");
+        assertThat(avisos.get(1).mensaje()).isEqualTo("La orden #400 fue reasignada a Pedro Soto.");
+        assertThat(avisos.get(0).mensaje()).isEqualTo("La orden #400 fue reasignada a Pedro Soto.");
+    }
+
+    @Test
+    void cuandoElClienteCancelaSeLoConfirmaEnPrimeraPersona() {
+        AvisoService service = new AvisoService();
+        service.generarAviso(new OrdenEventoDto("c1", "CANCELADA", 401L, "oid-cliente", 7L,
+                LocalDateTime.of(2026, 10, 26, 9, 0), "corr-4", "ASIGNADA", "CANCELADA", 3L,
+                "oid-cliente", null, null, null, null, null, null));
+        service.generarAviso(conTecnico("c2", "CANCELADA", "ASIGNADA"));
+
+        assertThat(service.recientes().get(1).mensaje()).isEqualTo("Cancelaste la orden #401.");
+        assertThat(service.recientes().get(0).mensaje()).isEqualTo("La orden #400 fue cancelada.");
+    }
 }

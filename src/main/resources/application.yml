@@ -1,6 +1,32 @@
 spring:
   application:
     name: ms-digitalfix-notify
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: ms-digitalfix-notify
+    consumer:
+      group-id: ${digitalfix.kafka.grupo}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      # Texto plano: la conversion a DTO la hace AlertaSlaListener y un JSON roto
+      # se reconoce como mensaje invalido (va al .DLT sin reintentos).
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+    producer:
+      # Solo se usa para enviar al .DLT el mensaje original, tal cual.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+    listener:
+      ack-mode: record
+      missing-topics-fatal: false
+    admin:
+      fail-fast: false
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -30,6 +56,19 @@ amqp:
   reintentos:
     maximo: 3
     espera-ms: 1000
+
+# Streaming: notify consume las alertas de SLA de report.
+digitalfix:
+  kafka:
+    habilitado: ${KAFKA_HABILITADO:true}
+    grupo: notify-avisos-sla          # todas las instancias comparten el grupo: un aviso por alerta
+    concurrencia: 3
+    replicas: 3
+    topicos:
+      alertas: digitalfix.sla.alertas
+    reintentos:
+      maximo: 3
+      espera-ms: 1000
 
 server:
   port: ${PUERTO:8084}

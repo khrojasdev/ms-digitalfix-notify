@@ -81,7 +81,8 @@ public class TicketDespachoService {
         if (e.comentarios() != null && !e.comentarios().isBlank()) {
             texto.append("Detalle del cliente: ").append(e.comentarios().trim()).append('\n');
         }
-        texto.append("\nAl salir a terreno, el supervisor marcara la orden EN_DESPLAZAMIENTO.\n")
+        texto.append("\nAl salir a terreno marca la orden En desplazamiento. Si no puedes atenderla,\n")
+                .append("liberala indicando el motivo y el supervisor la asignara a otro tecnico.\n")
                 .append("\nDigitalFix");
 
         return new TicketDespachoDto(numero, e.ordenId(), e.empresaId(), e.servicioId(), e.tecnicoId(),
